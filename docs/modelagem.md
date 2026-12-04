@@ -62,3 +62,57 @@ Representa as agências bancárias vinculadas às instituições financeiras, ut
 - `ddd`: código DDD do telefone.
 - `telefone`: número de telefone da agência.
 - `posicao`: identificação da posição do registro.
+
+
+### 2.3. dominios_verificados
+
+Representa os domínios de internet oficiais verificados pelo Banco Central.
+
+**Atributos:**
+
+- `_id`: identificador único do documento no MongoDB.
+- `cnpj8`: chave de referência da instituição financeira.
+- `instituicao_financeira`: nome da instituição financeira.
+- `dominio`: domínio de internet verificado.
+- `tipo_de_dominio`: classificação do domínio.
+- `codigo_conglomerado`: código do conglomerado financeiro.
+- `conglomerado`: nome do conglomerado.
+- `proprietario_dominio`: proprietário do domínio.
+- `cnpj_registro_dominio`: CNPJ associado ao registro do domínio.
+
+### 2.4. taxas_juros
+
+Representa as taxas de juros de operações de crédito por instituição financeira e modalidade.
+
+**Atributos:**
+
+- `_id`: identificador único do documento no MongoDB.
+- `cnpj8`: chave de referência da instituição financeira.
+- `instituicao_financeira`: nome da instituição financeira.
+- `inicio_periodo`: data inicial do período de referência.
+- `fim_periodo`: data final do período de referência.
+- `segmento`: segmento da operação de crédito.
+- `codigo_modalidade`: código identificador da modalidade.
+- `modalidade`: descrição da modalidade de crédito.
+- `posicao`: identificação da posição do registro.
+- `taxa_juros_ao_mes`: taxa de juros mensal.
+- `taxa_juros_ao_ano`: taxa de juros anual.
+
+### 2.5. ranking_reclamacoes
+
+Representa o ranking trimestral das instituições financeiras por índice de reclamações do Banco Central.
+
+**Atributos:**
+
+- `_id`: identificador único do documento no MongoDB.
+- `cnpj8`: chave de referência da instituição financeira.
+- `ano`: ano de referência do ranking.
+- `trimestre`: trimestre de referência.
+- `categoria`: categoria do ranking.
+- `tipo`: tipo de instituição financeira.
+- `instituicao_financeira`: nome da instituição financeira.
+- `indice`: índice de reclamações.
+- `reclamacoes_respondidas`: quantidade de reclamações respondidas.
+- `reclamacoes_procedentes`: quantidade de reclamações procedentes.
+- `reclamacoes_analisadas`: quantidade de reclamações analisadas.
+- `total_clientes_ccs_scr`: total de clientes considerados nas bases CCS e SCR.
