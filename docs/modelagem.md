@@ -116,3 +116,43 @@ Representa o ranking trimestral das instituições financeiras por índice de re
 - `reclamacoes_procedentes`: quantidade de reclamações procedentes.
 - `reclamacoes_analisadas`: quantidade de reclamações analisadas.
 - `total_clientes_ccs_scr`: total de clientes considerados nas bases CCS e SCR.
+
+
+## 3. Relacionamentos e Estratégia de Modelagem
+
+A modelagem utiliza uma estratégia híbrida, combinando embedding e referencing, considerando a natureza dos dados e a necessidade de evitar duplicação desnecessária ou documentos excessivamente grandes.
+
+### 3.1. Embedding
+
+O embedding é utilizado para armazenar informações de endereço diretamente dentro dos documentos das coleções `instituicoes` e `agencias`.
+
+O objeto `endereco` possui os seguintes atributos:
+
+- `logradouro`
+- `complemento`
+- `bairro`
+- `cep`
+- `municipio`
+- `uf`
+- `municipio_ibge`
+
+Essa estratégia permite acessar os dados de localização junto ao respectivo registro, sem precisar consultar outra coleção.
+
+### 3.2. Referencing
+
+O referencing utiliza o campo `cnpj8`, composto pelos oito primeiros dígitos do CNPJ, como chave de referência entre as instituições financeiras e as demais coleções.
+
+Os relacionamentos são:
+
+- **Instituições → Agências (1:N):** uma instituição pode possuir várias agências, identificadas pelo campo `cnpj8`.
+- **Instituições → Domínios Verificados (1:N):** uma instituição pode possuir um ou mais domínios de internet verificados.
+- **Instituições → Ranking de Reclamações (1:N):** uma instituição pode possuir vários registros de ranking, referentes a diferentes períodos e trimestres.
+- **Instituições ↔ Modalidades de Crédito (N:N):** uma instituição pode oferecer diferentes modalidades de crédito, enquanto uma modalidade pode ser oferecida por diversas instituições. A coleção `taxas_juros` registra essa associação, incluindo os períodos e as respectivas taxas.
+
+### 3.3. Justificativa da Estratégia
+
+A combinação de embedding e referencing permite equilibrar desempenho e organização dos dados.
+
+O embedding é adequado para os endereços, pois são informações diretamente relacionadas às instituições e agências.
+
+O referencing é utilizado nas relações entre instituições e demais coleções, evitando documentos excessivamente grandes, principalmente no caso das agências, que podem apresentar múltiplos registros para uma mesma instituição.
