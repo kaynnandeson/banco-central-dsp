@@ -53,3 +53,25 @@ def criar_instituicao(payload: InstituicaoCriacao, db: Database = Depends(get_db
     doc.update({"_id": f"manual_{uuid4().hex}", "origem": "manual"})
     db.instituicoes.insert_one(doc)
     return serializar_documento(doc)
+
+@router.patch("/{id_instituicao}", response_model=InstituicaoLeitura)
+def atualizar_instituicao(
+    id_instituicao: str,
+    payload: InstituicaoAtualizacao,
+    db: Database = Depends(get_db),
+):
+    doc = db.instituicoes.find_one({"_id": id_instituicao})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Instituição não encontrada")
+    update_data = {k: v for k, v in payload.model_dump().items() if v is not None}
+    if update_data:
+        db.instituicoes.update_one({"_id": id_instituicao}, {"$set": update_data})
+        doc.update(update_data)
+    return serializar_documento(doc)
+
+@router.delete("/{id_instituicao}", status_code=status.HTTP_204_NO_CONTENT)
+def deletar_instituicao(id_instituicao: str, db: Database = Depends(get_db)):
+    result = db.instituicoes.delete_one({"_id": id_instituicao})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Instituição não encontrada")
+    return None
