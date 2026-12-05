@@ -1,5 +1,6 @@
 """Endpoints CRUD de instituições financeiras."""
 
+import logging
 from typing import Literal
 from uuid import uuid4
 
@@ -16,6 +17,7 @@ from app.schemas import (
 )
 
 router = APIRouter(prefix="/instituicoes", tags=["Instituições"])
+logger = logging.getLogger(__name__)
 
 @router.get("", response_model=PaginaResposta)
 def listar_instituicoes(
@@ -66,7 +68,11 @@ def criar_instituicoes_lote(
         doc = instituicao.model_dump()
         doc.update({"_id": f"manual_{uuid4().hex}", "origem": "manual"})
         docs.append(doc)
-    db.instituicoes.insert_many(docs)
+    resultado = db.instituicoes.insert_many(docs)
+    logger.info(
+        "Instituições inseridas em lote: %d documento(s)",
+        len(resultado.inserted_ids),
+    )
     return [serializar_documento(doc) for doc in docs]
 
 @router.patch("/lote")
@@ -95,6 +101,10 @@ def atualizar_instituicoes_lote(
 
     filtro = {"endereco.uf": uf.upper()} if uf is not None else {"origem": origem}
     resultado = db.instituicoes.update_many(filtro, {"$set": update_data})
+    logger.info(
+        "Instituições atualizadas em lote: %d documento(s)",
+        resultado.modified_count,
+    )
     return {
         "matched_count": resultado.matched_count,
         "modified_count": resultado.modified_count,
@@ -103,6 +113,10 @@ def atualizar_instituicoes_lote(
 @router.delete("/lote")
 def deletar_instituicoes_lote(db: Database = Depends(get_db)):
     resultado = db.instituicoes.delete_many({"origem": "manual"})
+    logger.info(
+        "Instituições removidas em lote: %d documento(s)",
+        resultado.deleted_count,
+    )
     return {"deleted_count": resultado.deleted_count}
 
 @router.patch("/{id_instituicao}", response_model=InstituicaoLeitura)
