@@ -1,5 +1,5 @@
 from pydantic import BaseModel, ConfigDict, Field
-
+from typing import Any, Literal
 
 class EnderecoSchema(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -44,3 +44,36 @@ class InstituicaoAtualizacao(BaseModel):
     carteira_comercial: str | None = None
     e_mail: str | None = None
     sitio_na_internet: str | None = None
+
+
+def serializar_documento(documento: dict) -> dict:
+    return {
+        "id": str(documento["_id"]),
+        **{
+            chave: valor
+            for chave, valor in documento.items()
+            if chave != "_id"
+        },
+    }
+
+
+class InstituicaoLeitura(BaseModel):
+    id: str
+    cnpj8: str
+    nome_instituicao: str
+    segmento: str | None = None
+    endereco: EnderecoSchema | dict[str, Any] | None = None
+    ddd: str | None = None
+    telefone: str | None = None
+    carteira_comercial: str | None = None
+    e_mail: str | None = None
+    sitio_na_internet: str | None = None
+    origem: Literal["bcb", "manual"] = "bcb"
+
+
+class PaginaResposta(BaseModel):
+    total: int = Field(ge=0)
+    pagina: int = Field(ge=1)
+    limite: int = Field(gt=0)
+    total_paginas: int = Field(ge=0)
+    dados: list[dict[str, Any]]
