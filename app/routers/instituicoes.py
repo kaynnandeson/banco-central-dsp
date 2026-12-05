@@ -1,8 +1,9 @@
 """Endpoints CRUD de instituições financeiras."""
 
+from typing import Literal
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
 from pymongo.database import Database
 
 from app.database import get_db
@@ -15,7 +16,6 @@ from app.schemas import (
 )
 
 router = APIRouter(prefix="/instituicoes", tags=["Instituições"])
-
 
 @router.get("", response_model=PaginaResposta)
 def listar_instituicoes(
@@ -38,7 +38,6 @@ def listar_instituicoes(
         "dados": [serializar_documento(d) for d in docs],
     }
 
-
 @router.get("/{id_instituicao}", response_model=InstituicaoLeitura)
 def consultar_instituicao(id_instituicao: str, db: Database = Depends(get_db)):
     doc = db.instituicoes.find_one({"_id": id_instituicao})
@@ -46,13 +45,65 @@ def consultar_instituicao(id_instituicao: str, db: Database = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Instituição não encontrada")
     return serializar_documento(doc)
 
-
 @router.post("", response_model=InstituicaoLeitura, status_code=status.HTTP_201_CREATED)
 def criar_instituicao(payload: InstituicaoCriacao, db: Database = Depends(get_db)):
     doc = payload.model_dump()
     doc.update({"_id": f"manual_{uuid4().hex}", "origem": "manual"})
     db.instituicoes.insert_one(doc)
     return serializar_documento(doc)
+
+@router.post(
+    "/lote",
+    response_model=list[InstituicaoLeitura],
+    status_code=status.HTTP_201_CREATED,
+)
+def criar_instituicoes_lote(
+    payload: list[InstituicaoCriacao] = Body(min_length=1),
+    db: Database = Depends(get_db),
+):
+    docs = []
+    for instituicao in payload:
+        doc = instituicao.model_dump()
+        doc.update({"_id": f"manual_{uuid4().hex}", "origem": "manual"})
+        docs.append(doc)
+    db.instituicoes.insert_many(docs)
+    return [serializar_documento(doc) for doc in docs]
+
+@router.patch("/lote")
+def atualizar_instituicoes_lote(
+    payload: InstituicaoAtualizacao,
+    uf: str | None = Query(default=None, pattern=r"^[A-Za-z]{2}$"),
+    origem: Literal["manual"] | None = None,
+    db: Database = Depends(get_db),
+):
+    if (uf is None) == (origem is None):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Informe exatamente um filtro: uf ou origem=manual",
+        )
+
+    update_data = {
+        chave: valor
+        for chave, valor in payload.model_dump().items()
+        if valor is not None
+    }
+    if not update_data:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Informe ao menos um campo para atualizar",
+        )
+
+    filtro = {"endereco.uf": uf.upper()} if uf is not None else {"origem": origem}
+    resultado = db.instituicoes.update_many(filtro, {"$set": update_data})
+    return {
+        "matched_count": resultado.matched_count,
+        "modified_count": resultado.modified_count,
+    }
+
+@router.delete("/lote")
+def deletar_instituicoes_lote(db: Database = Depends(get_db)):
+    resultado = db.instituicoes.delete_many({"origem": "manual"})
+    return {"deleted_count": resultado.deleted_count}
 
 @router.patch("/{id_instituicao}", response_model=InstituicaoLeitura)
 def atualizar_instituicao(
