@@ -1,4 +1,4 @@
-"""Aplicação principal FastAPI, servida por: uvicorn app.main:app --reload."""
+
 
 import logging
 
