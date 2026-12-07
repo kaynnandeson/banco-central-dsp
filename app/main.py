@@ -8,7 +8,7 @@ from pymongo.errors import PyMongoError
 
 from app.config import log_level
 from app.database import get_client
-from app.routers import instituicoes, recursos, relacionamentos
+from app.routers import estatisticas, instituicoes, recursos, relacionamentos
 
 logging.basicConfig(
     level=getattr(logging, log_level(), logging.INFO),
@@ -61,3 +61,4 @@ def health() -> dict:
 app.include_router(instituicoes.router)
 app.include_router(recursos.router)
 app.include_router(relacionamentos.router)
+app.include_router(estatisticas.router)
