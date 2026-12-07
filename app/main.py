@@ -60,3 +60,4 @@ def health() -> dict:
 
 app.include_router(instituicoes.router)
 app.include_router(recursos.router)
+
