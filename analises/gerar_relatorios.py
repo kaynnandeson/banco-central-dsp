@@ -95,7 +95,6 @@ def consultar_reclamacoes_por_instituicao(db):
     pipeline = [
         {
             "$match": {
-                "cnpj8": {"$type": "string"},
                 "instituicao_financeira": {
                     "$type": "string",
                     "$ne": ""
