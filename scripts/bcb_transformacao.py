@@ -19,7 +19,11 @@ def converter_data(valor: str | None, formato: str) -> datetime | None:
     texto = limpar_texto(valor)
     if not texto:
         return None
-    return datetime.strptime(texto[:10], formato)
+    try:
+        return datetime.strptime(texto[:10], formato)
+    except ValueError:
+        outro_formato = "%Y-%m-%d" if formato == "%d/%m/%Y" else "%d/%m/%Y"
+        return datetime.strptime(texto[:10], outro_formato)
 
 
 def converter_float(valor: str | int | float | None) -> float | None:
@@ -27,13 +31,18 @@ def converter_float(valor: str | int | float | None) -> float | None:
         return None
     if isinstance(valor, (int, float)):
         return float(valor)
-    return float(str(valor).strip().replace(".", "").replace(",", "."))
+    texto = str(valor).strip().replace(" ", "")
+    if "," in texto:
+        texto = texto.replace(".", "").replace(",", ".")
+    return float(texto)
 
 
 def converter_int(valor: str | int | None) -> int | None:
     if valor is None or str(valor).strip() == "":
         return None
     return int(str(valor).strip().replace(".", ""))
+
+
 def transformar_instituicao(item: dict) -> dict:
     cnpj8 = normalizar_cnpj8(item.get("CNPJ"))
     if not cnpj8:
@@ -92,7 +101,7 @@ def transformar_agencia(item: dict) -> dict:
         "nome_agencia": limpar_texto(item.get("NomeAgencia")),
         "endereco": _endereco_agencia(item),
         "data_inicio": converter_data(data_inicio, "%d/%m/%Y") if data_inicio else None,
-        "posicao": converter_int(item.get("Posicao")),
+        "posicao": limpar_texto(item.get("Posicao")),
         "origem": "bcb",
     }
 
@@ -144,7 +153,6 @@ def transformar_taxa_juros(item: dict) -> dict:
 
 
 def _coluna_csv(item: dict, *nomes: str):
-    # O CSV do RDRWeb pode usar acentos e grafias diferentes no cabeçalho.
     from unicodedata import normalize
 
     def normalizar(nome: str) -> str:
