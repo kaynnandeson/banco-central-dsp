@@ -59,6 +59,28 @@ def buscar_odata(url: str, limite: int = 200) -> list[dict]:
     return dados
 
 
+def ler_csv_ranking(conteudo: bytes) -> list[dict]:
+    try:
+        texto = conteudo.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        texto = conteudo.decode("cp1252")
+
+    for inicio, linha in enumerate(texto.splitlines()):
+        delimitador = ";" if linha.count(";") >= linha.count(",") else ","
+        campos = next(csv.reader([linha], delimiter=delimitador))
+        nomes = [campo.lower().strip().replace("_", " ") for campo in campos]
+        if not any("cnpj" in nome for nome in nomes):
+            continue
+        if not any("ndice" in nome for nome in nomes):
+            continue
+        registros = list(csv.DictReader(
+            io.StringIO("\n".join(texto.splitlines()[inicio:])), delimiter=delimitador
+        ))
+        if registros:
+            return registros
+    raise ValueError("Cabeçalho do CSV de ranking não encontrado")
+
+
 def buscar_ranking(ano: int, trimestre: int, arquivo: Path | None = None) -> list[dict]:
     if arquivo:
         conteudo = arquivo.read_bytes()
@@ -79,24 +101,23 @@ def buscar_ranking(ano: int, trimestre: int, arquivo: Path | None = None) -> lis
             arquivos = [nome for nome in z.namelist() if nome.lower().endswith(".csv")]
             if not arquivos:
                 raise ValueError("ZIP do ranking sem arquivo CSV")
-            conteudo = z.read(arquivos[0])
+            registros = None
+            for nome in arquivos:
+                try:
+                    registros = ler_csv_ranking(z.read(nome))
+                    break
+                except ValueError:
+                    continue
+            if registros is None:
+                raise ValueError("ZIP do ranking sem CSV com CNPJ e índice")
+    else:
+        registros = ler_csv_ranking(conteudo)
 
-    try:
-        texto = conteudo.decode("utf-8-sig")
-    except UnicodeDecodeError:
-        texto = conteudo.decode("cp1252")
-
-    linhas = texto.splitlines()
-    inicio = next((i for i, linha in enumerate(linhas)
-                   if "cnpj" in linha.lower() and "ano" in linha.lower()), None)
-    if inicio is None:
-        raise ValueError("Cabeçalho do CSV de ranking não encontrado")
-    cabecalho = linhas[inicio]
-    delimitador = ";" if cabecalho.count(";") >= cabecalho.count(",") else ","
-    registros = list(csv.DictReader(linhas[inicio:], delimiter=delimitador))
     for registro in registros:
-        registro.setdefault("Ano", str(ano))
-        registro.setdefault("Trimestre", str(trimestre))
+        if not registro.get("Ano"):
+            registro["Ano"] = str(ano)
+        if not registro.get("Trimestre"):
+            registro["Trimestre"] = str(trimestre)
     return registros
 
 
@@ -121,9 +142,26 @@ def transformar_lote(nome: str, linhas: list[dict], transformar, limite: int) ->
 def salvar_colecao(db, nome: str, documentos: list[dict]) -> int:
     if not documentos:
         return 0
-    db[nome].delete_many({"origem": {"$ne": "manual"}})
-    resultado = db[nome].insert_many(documentos, ordered=False)
-    return len(resultado.inserted_ids)
+    colecao = db[nome]
+    ids = [documento["_id"] for documento in documentos]
+    existentes = {
+        registro["_id"]: registro.get("origem")
+        for registro in colecao.find({"_id": {"$in": ids}}, {"_id": 1, "origem": 1})
+    }
+
+    novos = [documento for documento in documentos if documento["_id"] not in existentes]
+    if novos:
+        colecao.insert_many(novos, ordered=False)
+
+    atualizados = 0
+    for documento in documentos:
+        identificador = documento["_id"]
+        if identificador in existentes and existentes[identificador] != "manual":
+            colecao.replace_one({"_id": identificador}, documento)
+            atualizados += 1
+
+    logger.info("%s: %d documentos atualizados", nome, atualizados)
+    return len(novos)
 
 
 def main() -> None:
@@ -158,7 +196,7 @@ def main() -> None:
     db.client.admin.command("ping")
     for nome, documentos in preparados.items():
         inseridos = salvar_colecao(db, nome, documentos)
-        logger.info("%s: %d documentos inseridos", nome, inseridos)
+        logger.info("%s: %d documentos novos inseridos", nome, inseridos)
     criar_indices(db)
     logger.info("Importação concluída e índices criados.")
 
