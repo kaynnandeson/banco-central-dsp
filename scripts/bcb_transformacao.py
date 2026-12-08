@@ -106,24 +106,37 @@ def transformar_agencia(item: dict) -> dict:
     }
 
 
+
 def transformar_dominio(item: dict) -> dict:
     cnpj8 = normalizar_cnpj8(item.get("CNPJ"))
-    dominio = limpar_texto(item.get("Dominio"))
+    dominio = limpar_texto(item.get("DOMINIO"))
+
     if not cnpj8 or not dominio:
         raise ValueError("Domínio sem CNPJ ou nome")
-    tipo = limpar_texto(item.get("TipoDeDominio"))
+
+    tipo = limpar_texto(item.get("TIPO_DE_DOMINIO"))
+
     return {
         "_id": f"dom_{cnpj8}_{dominio}_{tipo or ''}",
         "cnpj8": cnpj8,
-        "instituicao_financeira": limpar_texto(item.get("InstituicaoFinanceira")),
+        "instituicao_financeira": limpar_texto(
+            item.get("INSTITUICAO_FINANCEIRA")
+        ),
         "dominio": dominio,
         "tipo_de_dominio": tipo,
-        "codigo_conglomerado": limpar_texto(item.get("CodigoConglomerado")),
-        "conglomerado": limpar_texto(item.get("Conglomerado")),
-        "proprietario_dominio": limpar_texto(item.get("ProprietarioDominio")),
-        "cnpj_registro_dominio": limpar_texto(item.get("CnpjRegistroDominio")),
+        "codigo_conglomerado": limpar_texto(
+            item.get("CODIGO_DO_CONGLOMERADO")
+        ),
+        "conglomerado": limpar_texto(item.get("CONGLOMERADO")),
+        "proprietario_dominio": limpar_texto(
+            item.get("PROPRIETARIO_DO_DOMINIO")
+        ),
+        "cnpj_registro_dominio": limpar_texto(
+            item.get("CNPJ_NO_REGISTRO_DO_DOMINIO")
+        ),
         "origem": "bcb",
     }
+
 
 
 def transformar_taxa_juros(item: dict) -> dict:
@@ -136,8 +149,13 @@ def transformar_taxa_juros(item: dict) -> dict:
     fim = converter_data(fim, "%Y-%m-%d")
     codigo_modalidade = limpar_texto(item.get("codigoModalidade"))
     codigo_segmento = limpar_texto(item.get("codigoSegmento"))
-    return {
-        "_id": f"tax_{cnpj8}_{inicio:%Y%m%d}_{fim:%Y%m%d}_{codigo_segmento}_{codigo_modalidade}",
+    return {   
+        "_id": (
+            f"tax_{cnpj8}_{inicio:%Y%m%d}_{fim:%Y%m%d}_"
+            f"{codigo_segmento or limpar_texto(item.get('Segmento'))}_"
+            f"{codigo_modalidade or limpar_texto(item.get('Modalidade'))}_"
+            f"{converter_int(item.get('Posicao'))}"
+        ),
         "cnpj8": cnpj8,
         "instituicao_financeira": limpar_texto(item.get("InstituicaoFinanceira")),
         "inicio_periodo": inicio,
@@ -169,32 +187,57 @@ def _coluna_csv(item: dict, *nomes: str):
     return None
 
 
+
 def transformar_ranking(item: dict) -> dict:
     cnpj8 = normalizar_cnpj8(_coluna_csv(item, "CNPJ IF", "CNPJ_IF"))
     ano = converter_int(_coluna_csv(item, "Ano"))
     trimestre_texto = limpar_texto(_coluna_csv(item, "Trimestre"))
     trimestre = converter_int(trimestre_texto[:1]) if trimestre_texto else None
-    if not cnpj8 or not ano or trimestre not in (1, 2, 3, 4):
-        raise ValueError("Ranking sem CNPJ, ano ou trimestre válido")
+
+    instituicao = limpar_texto(_coluna_csv(
+        item, "Instituição financeira", "Instituicao financeira"
+    ))
+
+    if not instituicao or not ano or trimestre not in (1, 2, 3, 4):
+        raise ValueError("Ranking sem instituição, ano ou trimestre válido")
+
     categoria = limpar_texto(_coluna_csv(item, "Categoria"))
     tipo = limpar_texto(_coluna_csv(item, "Tipo"))
+
     return {
-        "_id": f"rec_{ano}_{trimestre}_{cnpj8}_{categoria}_{tipo}",
+        "_id": f"rec_{ano}_{trimestre}_{cnpj8 or instituicao}_{categoria}_{tipo}",
         "cnpj8": cnpj8,
         "ano": ano,
         "trimestre": trimestre,
         "categoria": categoria,
         "tipo": tipo,
-        "instituicao_financeira": limpar_texto(_coluna_csv(item, "Instituição financeira", "Instituicao financeira")),
-        "indice": converter_float(_coluna_csv(item, "Índice", "Indice", "Índice de reclamações")),
+        "instituicao_financeira": instituicao,
+        "indice": converter_float(_coluna_csv(
+            item, "Índice", "Indice", "Índice de reclamações"
+        )),
         "reclamacoes_respondidas": converter_int(_coluna_csv(
-            item, "Reclamações respondidas", "Quantidade de reclamações respondidas")),
+            item,
+            "Reclamações respondidas",
+            "Quantidade de reclamações respondidas",
+            "Quantidade total de reclamações respondidas"
+        )),
         "reclamacoes_procedentes": converter_int(_coluna_csv(
-            item, "Reclamações procedentes", "Quantidade de reclamações reguladas procedentes")),
+            item,
+            "Reclamações procedentes",
+            "Quantidade de reclamações reguladas procedentes",
+            "Quantidade de reclamações procedentes"
+        )),
         "reclamacoes_analisadas": converter_int(_coluna_csv(
-            item, "Reclamações analisadas", "Quantidade de reclamações analisadas")),
+            item,
+            "Reclamações analisadas",
+            "Quantidade de reclamações analisadas",
+            "Quantidade total de reclamações analisadas"
+        )),
         "total_clientes_ccs_scr": converter_int(_coluna_csv(
-            item, "Total de clientes CCS SCR", "Quantidade total de clientes - CCS e SCR",
-            "Quantidade total de clientes – CCS e SCR")),
+            item,
+            "Total de clientes CCS SCR",
+            "Quantidade total de clientes - CCS e SCR",
+            "Quantidade total de clientes – CCS e SCR"
+        )),
         "origem": "bcb",
     }

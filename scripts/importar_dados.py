@@ -45,7 +45,9 @@ def buscar_odata(url: str, limite: int = 200) -> list[dict]:
     with httpx.Client(timeout=60.0) as client:
         while len(dados) < quantidade:
             tamanho = min(200, quantidade - len(dados))
-            params = {"$format": "json", "$top": tamanho, "$skip": len(dados)}
+            params = {"$format": "json", "$top": tamanho}
+            if dados:
+                    params["$skip"] = len(dados)
             resp = client.get(url, params=params)
             resp.raise_for_status()
             lote = resp.json().get("value", [])

@@ -100,7 +100,6 @@ def reclamacoes_procedentes_por_instituicao():
     pipeline = [
         {
             "$match": {
-                "cnpj8": {"$type": "string"},
                 "ano": {"$type": "number"},
                 "trimestre": {"$type": "number"},
                 "reclamacoes_procedentes": {"$type": "number"}
