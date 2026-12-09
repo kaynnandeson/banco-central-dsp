@@ -1,3 +1,6 @@
+from datetime import date, datetime, time
+from typing import Literal
+
 from fastapi import APIRouter, Query
 
 from app.database import get_db
@@ -46,3 +49,48 @@ def agencias_por_instituicao(limite: int = Query(10, ge=1, le=100)):
         {"$limit": limite},
     ]
     return list(db["agencias"].aggregate(pipeline))
+
+
+@router.get("/taxas-juros/por-instituicao")
+def taxas_por_instituicao(
+    modalidade: str = Query(min_length=2),
+    inicio_periodo: date = Query(),
+    fim_periodo: date = Query(),
+    ordem: Literal["asc", "desc"] = "asc",
+    limite: int = Query(10, ge=1, le=100),
+):
+    db = get_db()
+    pipeline = [
+        {
+            "$match": {
+                "modalidade": modalidade,
+                "inicio_periodo": datetime.combine(inicio_periodo, time.min),
+                "fim_periodo": datetime.combine(fim_periodo, time.min),
+                "cnpj8": {"$type": "string", "$ne": ""},
+                "taxa_juros_ao_ano": {"$type": "number"},
+                "taxa_juros_ao_mes": {"$type": "number"},
+            }
+        },
+        {
+            "$group": {
+                "_id": "$cnpj8",
+                "instituicao_financeira": {"$first": "$instituicao_financeira"},
+                "media_taxa_juros_ao_ano": {"$avg": "$taxa_juros_ao_ano"},
+                "media_taxa_juros_ao_mes": {"$avg": "$taxa_juros_ao_mes"},
+                "total_registros": {"$sum": 1},
+            }
+        },
+        {"$sort": {"media_taxa_juros_ao_ano": 1 if ordem == "asc" else -1, "_id": 1}},
+        {"$limit": limite},
+        {
+            "$project": {
+                "_id": 0,
+                "cnpj8": "$_id",
+                "instituicao_financeira": 1,
+                "media_taxa_juros_ao_ano": 1,
+                "media_taxa_juros_ao_mes": 1,
+                "total_registros": 1,
+            }
+        },
+    ]
+    return list(db["taxas_juros"].aggregate(pipeline))
