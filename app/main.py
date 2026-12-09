@@ -1,5 +1,3 @@
-"""Aplicação principal FastAPI, servida por: uvicorn app.main:app --reload."""
-
 import logging
 
 from fastapi import FastAPI, HTTPException, Request
@@ -8,6 +6,7 @@ from pymongo.errors import PyMongoError
 
 from app.config import log_level
 from app.database import get_client
+from app.routers import consultas, estatisticas, instituicoes, recursos, relacionamentos
 
 logging.basicConfig(
     level=getattr(logging, log_level(), logging.INFO),
@@ -55,3 +54,10 @@ def health() -> dict:
     except PyMongoError:
         raise HTTPException(status_code=503, detail="MongoDB indisponível")
     return {"status": "ok", "mongodb": "conectado"}
+
+
+app.include_router(instituicoes.router)
+app.include_router(recursos.router)
+app.include_router(relacionamentos.router)
+app.include_router(estatisticas.router)
+app.include_router(consultas.router)
