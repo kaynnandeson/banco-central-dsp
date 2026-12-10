@@ -52,6 +52,8 @@ def agencias_por_instituicao(limite: int = Query(10, ge=1, le=100)):
 
 
 @router.get("/taxas-juros/por-instituicao")
+
+@router.get("/taxas-juros/por-instituicao")
 def taxas_por_instituicao(
     modalidade: str = Query(min_length=2),
     inicio_periodo: date = Query(),
@@ -60,12 +62,16 @@ def taxas_por_instituicao(
     limite: int = Query(10, ge=1, le=100),
 ):
     db = get_db()
+
+    inicio = datetime.combine(inicio_periodo, time.min)
+    fim = datetime.combine(fim_periodo, time.max)
+
     pipeline = [
         {
             "$match": {
                 "modalidade": modalidade,
-                "inicio_periodo": datetime.combine(inicio_periodo, time.min),
-                "fim_periodo": datetime.combine(fim_periodo, time.min),
+                "inicio_periodo": {"$gte": inicio, "$lte": fim},
+                "fim_periodo": {"$gte": inicio, "$lte": fim},
                 "cnpj8": {"$type": "string", "$ne": ""},
                 "taxa_juros_ao_ano": {"$type": "number"},
                 "taxa_juros_ao_mes": {"$type": "number"},
@@ -80,7 +86,12 @@ def taxas_por_instituicao(
                 "total_registros": {"$sum": 1},
             }
         },
-        {"$sort": {"media_taxa_juros_ao_ano": 1 if ordem == "asc" else -1, "_id": 1}},
+        {
+            "$sort": {
+                "media_taxa_juros_ao_ano": 1 if ordem == "asc" else -1,
+                "_id": 1,
+            }
+        },
         {"$limit": limite},
         {
             "$project": {
@@ -93,6 +104,7 @@ def taxas_por_instituicao(
             }
         },
     ]
+
     return list(db["taxas_juros"].aggregate(pipeline))
 
 
