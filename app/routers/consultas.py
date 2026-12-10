@@ -94,3 +94,36 @@ def taxas_por_instituicao(
         },
     ]
     return list(db["taxas_juros"].aggregate(pipeline))
+
+
+@router.get("/reclamacoes/evolucao-trimestral")
+def evolucao_trimestral_reclamacoes(
+    instituicao_financeira: str = Query(min_length=2),
+):
+    db = get_db()
+    pipeline = [
+        {
+            "$match": {
+                "instituicao_financeira": instituicao_financeira,
+                "ano": {"$type": "number"},
+                "trimestre": {"$in": [1, 2, 3, 4]},
+                "reclamacoes_procedentes": {"$type": "number"},
+            }
+        },
+        {
+            "$group": {
+                "_id": {"ano": "$ano", "trimestre": "$trimestre"},
+                "total_reclamacoes_procedentes": {"$sum": "$reclamacoes_procedentes"},
+            }
+        },
+        {"$sort": {"_id.ano": 1, "_id.trimestre": 1}},
+        {
+            "$project": {
+                "_id": 0,
+                "ano": "$_id.ano",
+                "trimestre": "$_id.trimestre",
+                "total_reclamacoes_procedentes": 1,
+            }
+        },
+    ]
+    return list(db["ranking_reclamacoes"].aggregate(pipeline))
