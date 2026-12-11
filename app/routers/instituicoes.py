@@ -1,5 +1,3 @@
-"""Endpoints CRUD de instituições financeiras."""
-
 import logging
 from typing import Literal
 from uuid import uuid4

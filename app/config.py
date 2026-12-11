@@ -1,5 +1,3 @@
-"""Configurações obtidas de variáveis de ambiente (ou do arquivo .env)."""
-
 import os
 from functools import lru_cache
 

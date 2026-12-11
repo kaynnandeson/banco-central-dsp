@@ -1,5 +1,3 @@
-"""Conexão ao MongoDB e criação de índices nas 5 coleções do BCB."""
-
 from functools import lru_cache
 
 from pymongo import ASCENDING, DESCENDING, MongoClient
@@ -18,7 +16,6 @@ def get_db() -> Database:
 
 
 def criar_indices(db: Database) -> None:
-    """Cria índices para otimizar filtros, datas e junções $lookup por cnpj8."""
     indices = {
         "instituicoes": [
             [("cnpj8", ASCENDING)],
