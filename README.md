@@ -3,7 +3,7 @@
 Trabalho Prático 3 da disciplina **QXD0099 — Desenvolvimento de Software para Persistência**, da Universidade Federal do Ceará (UFC), Campus Quixadá.
 
 **Professor:** Francisco Victor da Silva Pinheiro  
-**Integrantes:** Kaynnandeson, Iarly e Cayare.
+**Integrantes:** Antonio Kaynnandeson Nascimento Paiva, Iarly Batista Mariano Maciel e André Cayare de Lima Sousa.
 
 ## 1. Objetivo
 
