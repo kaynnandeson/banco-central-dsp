@@ -216,6 +216,6 @@ def listar_ranking_reclamacoes(
     return _listar(db, "ranking_reclamacoes", pagina, limite, _filtro_combinado(condicoes), ordenar_por, ordem)
 
 
-@router.get("/ranking-reclamacoes/{id_documento}", tags=["Ranking de reclamações"])
+@router.get("/ranking-reclamacoes/{id_documento:path}", tags=["Ranking de reclamações"])
 def buscar_ranking_reclamacao(id_documento: str, db: Database = Depends(get_db)):
     return _buscar(db, "ranking_reclamacoes", id_documento)
