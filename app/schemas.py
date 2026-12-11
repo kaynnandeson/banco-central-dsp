@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from typing import Any, Literal
 
 class EnderecoSchema(BaseModel):
@@ -28,6 +28,19 @@ class InstituicaoCriacao(BaseModel):
     carteira_comercial: str | None = None
     e_mail: str | None = None
     sitio_na_internet: str | None = None
+
+
+class InstituicoesLoteCriacao(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    quantidade: int = Field(ge=2)
+    instituicoes: list[InstituicaoCriacao] = Field(min_length=2)
+
+    @model_validator(mode="after")
+    def validar_quantidade(self):
+        if self.quantidade != len(self.instituicoes):
+            raise ValueError("A quantidade deve corresponder ao número de instituições")
+        return self
 
 
 class InstituicaoAtualizacao(BaseModel):

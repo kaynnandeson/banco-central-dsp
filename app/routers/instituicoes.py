@@ -2,7 +2,7 @@ import logging
 from typing import Literal
 from uuid import uuid4
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pymongo.database import Database
 
 from app.database import get_db
@@ -10,6 +10,7 @@ from app.schemas import (
     InstituicaoAtualizacao,
     InstituicaoCriacao,
     InstituicaoLeitura,
+    InstituicoesLoteCriacao,
     PaginaResposta,
     serializar_documento,
 )
@@ -58,11 +59,11 @@ def criar_instituicao(payload: InstituicaoCriacao, db: Database = Depends(get_db
     status_code=status.HTTP_201_CREATED,
 )
 def criar_instituicoes_lote(
-    payload: list[InstituicaoCriacao] = Body(min_length=1),
+    payload: InstituicoesLoteCriacao,
     db: Database = Depends(get_db),
 ):
     docs = []
-    for instituicao in payload:
+    for instituicao in payload.instituicoes:
         doc = instituicao.model_dump()
         doc.update({"_id": f"manual_{uuid4().hex}", "origem": "manual"})
         docs.append(doc)
@@ -109,8 +110,26 @@ def atualizar_instituicoes_lote(
     }
 
 @router.delete("/lote")
-def deletar_instituicoes_lote(db: Database = Depends(get_db)):
-    resultado = db.instituicoes.delete_many({"origem": "manual"})
+def deletar_instituicoes_lote(
+    uf: str | None = Query(
+        default=None,
+        pattern=r"^[A-Za-z]{2}$",
+        description="Remove instituições da UF informada",
+    ),
+    origem: Literal["manual"] | None = Query(
+        default=None,
+        description="Remove instituições de origem manual",
+    ),
+    db: Database = Depends(get_db),
+):
+    if (uf is None) == (origem is None):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Informe exatamente um filtro: uf ou origem=manual",
+        )
+
+    filtro = {"endereco.uf": uf.upper()} if uf is not None else {"origem": origem}
+    resultado = db.instituicoes.delete_many(filtro)
     logger.info(
         "Instituições removidas em lote: %d documento(s)",
         resultado.deleted_count,

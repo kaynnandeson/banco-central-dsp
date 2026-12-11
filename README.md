@@ -199,7 +199,7 @@ No Swagger é possível preencher os parâmetros e executar os endpoints diretam
 | DELETE | `/instituicoes/{id_instituicao}` | Excluir uma instituição |
 | POST | `/instituicoes/lote` | Inserir várias instituições |
 | PATCH | `/instituicoes/lote` | Atualizar instituições em lote |
-| DELETE | `/instituicoes/lote` | Excluir instituições de origem manual |
+| DELETE | `/instituicoes/lote?uf=CE` ou `?origem=manual` | Excluir instituições em lote com filtro obrigatório |
 | GET | `/agencias` e `/agencias/{id_documento}` | Listar e consultar agências |
 | GET | `/dominios` e `/dominios/{id_documento}` | Listar e consultar domínios |
 | GET | `/taxas-juros` e `/taxas-juros/{id_documento}` | Listar e consultar taxas |
@@ -232,7 +232,35 @@ As operações CRUD de escrita são realizadas na coleção `instituicoes`. As d
 
 A API valida os campos com Pydantic. O ID do documento é gerado na inclusão. Para atualizar esse registro, pode-se utilizar `PATCH /instituicoes/{id_instituicao}` com um corpo como `{"telefone": "88999999999"}`.
 
-**Atenção:** `DELETE /instituicoes/lote` remove todos os registros da coleção `instituicoes` cuja origem seja `manual`; não remove os importados com `origem: "bcb"`.
+Para cadastrar várias instituições, envie a quantidade e os dados de cada uma para `POST /instituicoes/lote`. A quantidade deve ser igual ao número de objetos no array e ser pelo menos 2:
+
+```json
+{
+  "quantidade": 2,
+  "instituicoes": [
+    {
+      "cnpj8": "12345678",
+      "nome_instituicao": "Banco de Teste",
+      "segmento": "Banco Comercial",
+      "endereco": {
+        "municipio": "Quixadá",
+        "uf": "CE"
+      }
+    },
+    {
+      "cnpj8": "87654321",
+      "nome_instituicao": "Financeira de Teste",
+      "segmento": "Sociedade de Crédito",
+      "endereco": {
+        "municipio": "Fortaleza",
+        "uf": "CE"
+      }
+    }
+  ]
+}
+```
+
+Para excluir em lote, informe exatamente um filtro na URL: `DELETE /instituicoes/lote?uf=CE` remove instituições da UF indicada; `DELETE /instituicoes/lote?origem=manual` remove instituições de origem manual. Sem filtro ou com ambos os filtros, a API retorna `422`. O filtro por UF pode incluir registros de qualquer origem.
 
 ## 10. Exemplos de consultas e filtros
 
